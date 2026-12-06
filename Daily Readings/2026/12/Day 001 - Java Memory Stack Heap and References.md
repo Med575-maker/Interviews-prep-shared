@@ -324,4 +324,85 @@ Aim for 3 points:
 
 ---
 
+
+---
+
+## 📰 Tech News & Things to Know
+<small>Edition: 6 December 2026 · Quick tech briefing</small>
+
+> A short newspaper section to help you stay updated. These are selected updates, not a complete list of everything happening in tech.
+
+### ☕ Java & JVM
+
+**1. JDK 28 feature set is now frozen**
+- **Date:** 5 December 2026
+- JDK 28 has entered Rampdown Phase 1. Its feature set is now frozen, so the focus moves toward stabilization and fixing issues.
+- **Why it matters:** It is a good time to start watching the release notes and testing early builds if you maintain Java applications.
+- Source: [Inside Java — Everything Great in JDK 28](https://inside.java/2026/12/05/inside-java-newscast-118/)
+
+**2. Quarkus 4.0 has arrived**
+- **Date:** 2 December 2026
+- Quarkus 4.0 is a major release in the Java framework ecosystem.
+- **Why it matters:** Even if you mainly use Spring Boot, knowing what other Java frameworks are doing helps you understand the wider backend ecosystem.
+- Source: [InfoQ — Java news and updates](https://www.infoq.com/java/)
+
+### 🍃 Spring & AI
+
+**3. Spring AI Agent is being introduced**
+- **Date:** 3 December 2026
+- Spring's experimental project introduces an `Agent<I, O>` abstraction for building AI agent workflows with Java and Kotlin. It builds on Spring AI and is still incubating.
+- **Why it matters:** Java developers are getting more ways to build AI-powered features inside familiar JVM applications. It is worth exploring, but it is not something to adopt blindly in production.
+- Source: [This Week in Spring — 1 December 2026](https://spring.io/blog/2026/12/01/this-week-in-spring-december-1st-2026/)
+
+**4. Spring AI 2.1 brings more AI features to Spring developers**
+- **Date:** 1 December 2026
+- The Spring roundup highlights tools such as RAG, tool calling, session memory, MCP support and observability.
+- **Why it matters:** These features connect normal backend development with AI assistants, document search and automated workflows.
+- Source: [This Week in Spring](https://spring.io/blog/2026/12/01/this-week-in-spring-december-1st-2026/)
+
+### 🔐 Security
+
+**5. Java4Shell: a Java runtime security issue**
+- **Date:** 17 November 2026
+- A serious vulnerability was disclosed in parts of the OpenJDK HotSpot runtime. Security teams advised organizations to check and update affected Java runtimes.
+- **Why it matters:** Security is not only about your application dependencies. The JDK and the runtime inside Docker images also need to be tracked and patched.
+- **Takeaway:** When checking a Java service, check its actual runtime version too — including the runtime bundled inside its container image.
+- Sources: [CISA alert](https://www.cisa.gov/news-events/alerts/2026/11/17/critical-java-vulnerability-requires-immediate-patching) · [Cloud Security Alliance research note](https://labs.cloudsecurityalliance.org/wp-content/uploads/2026/11/CSA_research_note_java4shell_cve_2026_114938_20261119-csa-styled.pdf)
+
+### 🧰 One tool / idea worth knowing
+
+**MCP — Model Context Protocol**
+- MCP is a standard that lets AI applications connect to external tools and data sources through a shared protocol.
+- **Why it matters:** It is becoming part of the conversation around AI agents and developer tools. As a backend engineer, understand the basics: clients, servers, tools, resources and permissions.
+- Further reading: [Spring AI documentation](https://docs.spring.io/spring-ai/reference/)
+
+---
+
+### ⚡ 60-second recap
+
+| Topic | What to remember |
+|---|---|
+| JDK 28 | Feature set frozen; stabilization phase |
+| Quarkus 4 | New major Java framework release |
+| Spring AI Agent | Experimental Java/Kotlin agent building blocks |
+| Spring AI 2.1 | RAG, tools, memory, MCP and observability |
+| Java4Shell | Track and patch the Java runtime, not just app dependencies |
+| MCP | A shared way for AI apps to connect to tools and data |
+
+<details>
+<summary>Quick news check</summary>
+
+1. Why should you check the JDK inside a Docker image?
+2. Is Spring AI Agent ready to adopt blindly in production?
+3. What problem does MCP help solve?
+
+**Answers**
+1. The image may contain its own Java runtime, which can have separate updates.
+2. No. It is an experimental project and should be evaluated carefully.
+3. It gives AI applications a shared way to connect to external tools and data.
+
+</details>
+
+<small>News checked for this edition on 6 December 2026. Always open the original source for full details and verify release or security guidance before making production changes.</small>
+
 <small>End of Day 001 · Next: Java parameter passing — why Java is always pass-by-value.</small>
