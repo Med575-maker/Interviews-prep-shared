@@ -5,247 +5,323 @@ difficulty: beginner
 reading-time: 15-min
 ---
 
-# Day 001 — Java Memory: Stack, Heap, and Object References
+# Day 001 — Java Memory
+<small>Java & JVM · Beginner · 15 minutes</small>
 
-<small>Topic: Java & JVM · Level: Beginner · Reading time: 15 minutes</small>
+> [!abstract] Today's goal
+> Understand **Stack**, **Heap**, **References**, and **Garbage Collection**.
+>
+> **One key idea:** a reference is not the object. It points to the object.
 
-## 1. The main idea
+## 🧭 The big picture
 
-When a Java program runs, it needs memory to store information.
+~~~mermaid
+flowchart TB
+    JVM["Java program / JVM"]
+    JVM --> STACK["STACK"]
+    JVM --> HEAP["HEAP"]
+    STACK --> FRAMES["Method call frames"]
+    FRAMES --> LOCAL["Local variables + references"]
+    HEAP --> OBJECTS["Objects + arrays"]
+    LOCAL -. "reference points to" .-> OBJECTS
+~~~
 
-Two important memory areas are:
+| Stack | Heap |
+|---|---|
+| Method call frames | Objects and arrays |
+| Local variables / references | Object data |
+| Each thread has its own stack | Shared heap for JVM threads |
+| Frame is removed when call ends | Object stays while reachable |
 
-- **Stack:** stores method calls and local variables.
-- **Heap:** stores objects and arrays.
+*This is a learning model. The JVM can optimize how values are stored.*
 
-You do not normally choose where Java puts each object. The JVM manages this for you.
+---
 
-Understanding the difference helps you debug bugs, understand performance, and write safer code.
+## 1. Stack — a workspace for each method
 
-## 2. The stack
+When a method is called, Java creates a **stack frame** for that call.
 
-Think of the stack as a set of small workspaces used by methods.
+A frame can contain:
+- Local primitive values, like **int**.
+- Local object references.
+- Data needed to continue the method.
 
-When a method is called, the JVM creates a stack frame for that call. The frame contains information such as:
+When the method ends, its frame is removed.
 
-- Local primitive variables, such as `int` and `boolean`.
-- Local reference variables.
-- Information needed to continue the method.
-
-When the method finishes, its stack frame is removed.
-
-Example:
-
-```java
-public void calculate() {
+~~~java
+void calculate() {
     int age = 25;
     double price = 19.99;
 }
-```
+~~~
 
-The local variables `age` and `price` belong to this method call. Their values are stored as part of its stack frame.
+**Picture it:**
 
-Each thread has its own stack. This is one reason local variables are usually safe from direct access by other threads.
+~~~text
+STACK
+┌──────────────────────┐
+│ calculate() frame    │
+│ age   = 25           │
+│ price = 19.99        │
+└──────────────────────┘
+~~~
 
-## 3. The heap
+<details>
+<summary>Quick check</summary>
 
-The heap is the memory area where Java objects and arrays are allocated.
+**What happens to this frame when calculate() ends?**
 
-Example:
+It is removed from that thread's stack.
+</details>
 
-```java
-public void createUser() {
+## 2. Heap — where objects live
+
+Objects and arrays are allocated on the **heap**.
+
+~~~java
+void createUser() {
     User user = new User("Sam");
 }
-```
+~~~
 
-There are two different things here:
+There are two separate things:
 
-- The local variable `user` is a reference variable in the method's stack frame.
-- The actual `User` object is allocated on the heap.
+1. **user** is a local reference in the method frame.
+2. **new User("Sam")** creates an object on the heap.
 
-The reference points to the object. It is not the object itself.
+~~~mermaid
+flowchart LR
+    subgraph S["STACK"]
+      R["user (reference)"]
+    end
+    subgraph H["HEAP"]
+      O["User object - name: Sam"]
+    end
+    R -->|"points to"| O
+~~~
 
-A simplified picture:
+**Remember:** the reference is like an address on a map. The object is the place it points to.
 
-```text
-STACK                         HEAP
-+------------------+          +------------------+
-| user             | -------> | User object      |
-| reference        |          | name = "Sam"     |
-+------------------+          +------------------+
-```
+## 3. References — the most important part
 
-This is a simplified model, but it is useful for understanding Java programs.
+Look at this:
 
-## 4. References: the important detail
-
-A reference lets your code access an object.
-
-Look at this example:
-
-```java
+~~~java
 User first = new User("Sam");
 User second = first;
 
 second.setName("Alex");
 
 System.out.println(first.getName()); // Alex
-```
+~~~
 
-Why does it print `Alex`?
+Why does it print **Alex**?
 
-Because `first` and `second` refer to the same object. You did not create a second user. You copied the reference.
+Because both variables point to the **same object**.
 
-Another example:
+~~~mermaid
+flowchart TB
+    F["first"] --> U["One User object - name: Alex"]
+    S["second"] --> U
+~~~
 
-```java
+You copied the reference. You did **not** copy the object.
+
+### Two references vs two objects
+
+~~~java
 User first = new User("Sam");
 User second = new User("Alex");
+~~~
 
-second = first;
-```
+~~~mermaid
+flowchart TB
+    F["first"] --> A["User: Sam"]
+    S["second"] --> B["User: Alex"]
+~~~
 
-Now both variables refer to the first object. The second object may become eligible for garbage collection if nothing else refers to it.
+Now there are two different objects.
 
-**Remember:** assigning an object variable usually copies the reference, not the object.
+<details>
+<summary>Quick check</summary>
 
-## 5. What happens when a method is called?
+For **User second = first;**, how many objects were created by that line?
 
-```java
-public void process() {
+**Zero.** It only copies the reference.
+</details>
+
+---
+
+## 4. What happens during a method call?
+
+~~~java
+void process() {
     User user = new User("Sam");
     update(user);
 }
 
-private void update(User user) {
+void update(User user) {
     user.setName("Alex");
 }
-```
+~~~
 
-Step by step:
+Follow the flow:
 
-1. `process()` gets a stack frame.
-2. A `User` object is created on the heap.
-3. The local variable `user` refers to that object.
-4. `update()` gets a new stack frame.
-5. Its parameter receives a copy of the reference.
+~~~mermaid
+sequenceDiagram
+    participant P as process()
+    participant U as update()
+    participant H as Heap
+    P->>H: Create User("Sam")
+    P->>U: Pass a copy of the reference
+    U->>H: Change the same object's name
+    Note over H: User name is now Alex
+    U-->>P: Method ends; update frame is removed
+~~~
+
+1. **process()** gets a stack frame.
+2. A User object is created on the heap.
+3. **user** points to that object.
+4. **update()** gets its own frame.
+5. Java passes a **copy of the reference**.
 6. Both references point to the same object.
-7. The object's name changes to `Alex`.
-8. `update()` finishes and its stack frame is removed.
+7. The object's name changes to Alex.
+8. The **update()** frame is removed.
 
-The object can remain on the heap after the method finishes. It can be collected later when it is no longer reachable.
+**Important:** Java is always pass-by-value. For an object, the copied value is the reference.
 
-## 6. Garbage collection
+The object can stay alive after **process()** ends if another part of the program can still reach it.
 
-Java has a garbage collector (GC).
+---
 
-Its job is to find heap objects that the running program can no longer reach, then reclaim their memory.
+## 5. Garbage Collection (GC)
 
-Example:
+The garbage collector reclaims memory used by objects that are **no longer reachable**.
 
-```java
+~~~java
 User user = new User("Sam");
 user = null;
-```
+~~~
 
-If no other reference points to that object, it becomes eligible for garbage collection.
+If no other reference points to the object, it becomes eligible for garbage collection.
 
-Important points:
+~~~mermaid
+flowchart TD
+    A["Object created"] --> B{"Any reachable reference?"}
+    B -->|"Yes"| C["Object stays alive"]
+    B -->|"No"| D["Eligible for GC"]
+    D --> E["GC may reclaim its memory later"]
+~~~
 
-- Setting a variable to `null` does not immediately destroy an object.
-- You cannot predict the exact moment when GC will run.
-- Objects that are still reachable cannot be collected.
-- A memory leak can still happen in Java if your program keeps references to objects it no longer needs.
+Keep these in mind:
+- Setting a reference to **null** does **not** destroy the object immediately.
+- GC decides when to reclaim eligible objects.
+- Reachable objects cannot be collected.
+- Java can still have memory leaks.
 
-## 7. Common mistakes
+## 6. Real-world example — a memory leak
 
-**Mistake 1: Thinking the reference is the object**
+Imagine a Spring Boot service that stores every request in a static list:
 
-A variable such as `User user` holds a reference. The object is a separate thing.
-
-**Mistake 2: Thinking local objects always disappear when a method ends**
-
-The local reference disappears with the stack frame, but the object may stay alive if another part of the program still refers to it.
-
-**Mistake 3: Thinking Java has no memory leaks**
-
-Java manages memory, but your code can accidentally keep objects reachable. For example, a static collection that grows forever can retain objects.
-
-## 8. Real-world engineering example
-
-Imagine a Spring Boot service that stores every request in a static list for debugging:
-
-```java
-private static final List<RequestData> requests = new ArrayList<>();
+~~~java
+private static final List<RequestData> requests =
+        new ArrayList<>();
 
 public void record(RequestData request) {
     requests.add(request);
 }
-```
+~~~
 
-If the list never removes old entries, it keeps references to them. The garbage collector cannot reclaim those objects.
+If old requests are never removed, the list keeps references to them.
 
-Over time, memory usage can grow until the application becomes slow or runs out of memory.
+~~~mermaid
+flowchart TD
+    LIST["Static requests list"] --> R1["Request 1"]
+    LIST --> R2["Request 2"]
+    LIST --> R3["Request 3"]
+    R1 --> KEEP["Objects stay reachable"]
+    R2 --> KEEP
+    R3 --> KEEP
+    KEEP --> NOGC["GC cannot reclaim them"]
+    NOGC --> MEM["Memory usage can keep growing"]
+~~~
 
-The lesson: memory problems are not always caused by the JVM. Sometimes the application keeps data alive by mistake.
+**The problem:** the objects are still reachable, even if the application no longer needs them.
 
-## 9. What to remember
-
-- The **stack** stores method-call frames and local variables.
-- The **heap** stores objects and arrays.
-- Object variables hold references to objects.
-- Copying a reference does not copy the object.
-- An object can outlive the method that created it.
-- Garbage collection reclaims unreachable objects, but not immediately.
-- Keeping unnecessary references can cause memory leaks.
+**Possible fix:** remove old entries, limit the list size, or use a suitable bounded storage approach.
 
 ---
 
-## 10. Check your knowledge
+## 🧠 One-minute recap
 
-Try to answer before reading the explanations.
+~~~text
+STACK  = method frames + local variables
+HEAP   = objects + arrays
+REF    = points to an object
+GC     = reclaims unreachable objects
+LEAK   = code keeps unwanted objects reachable
+~~~
 
-1. Where is a local `int` variable stored in the simplified JVM memory model?
-2. Where is an object created with `new` allocated?
-3. If `User b = a;`, do you have two objects or two references to one object?
-4. Does setting a reference to `null` immediately run garbage collection?
+If you remember only one thing:
+
+> **Two variables can point to one object. Copying a reference does not copy the object.**
+
+## 🎯 Quick knowledge check
+
+Try these without looking back.
+
+1. What does a stack frame represent?
+2. Where are objects allocated?
+3. What happens when **User b = a;** runs?
+4. Does **user = null;** immediately delete the object?
 5. Why can a static list cause a memory leak?
 
 <details>
 <summary>Show answers</summary>
 
-1. In the method's stack frame.
+1. A method call's workspace on the thread's stack.
 2. On the heap.
-3. Two references to the same object.
-4. No. It only removes that reference. GC timing is controlled by the JVM.
-5. The static list can keep references to objects, making them reachable and preventing collection.
+3. The reference is copied. Both variables point to the same object.
+4. No. It removes one reference. GC may reclaim the object later if it is unreachable.
+5. The list keeps references to objects, so they remain reachable.
 
 </details>
 
-## 11. Practical exercise
+## 🧪 Small practical exercise
 
-Create a small Java class called `User` with a `name` field and getter/setter.
+Create a **User** class with a **name** field, getter, and setter.
 
-Then:
+Do these 4 steps:
 
-1. Create one `User` object and assign it to `first`.
-2. Assign `first` to `second`.
-3. Change the name using `second`.
-4. Print the name using `first`.
-5. Create a second `User` object and compare the references using `==`.
-6. Set one reference to `null`. Explain whether the object can still be reached.
+1. Create **first** with the name Sam.
+2. Set **second = first**.
+3. Change the name through **second**.
+4. Print the name through **first**.
 
-**Extra challenge:** Write a method that receives a `User` reference and changes the object's name. Then explain why the caller sees the change.
+**Expected result:** Alex.
 
-## 12. Interview practice
+Then create a second User object. Compare the two references with **==**.
 
-Explain this in your own words:
+<details>
+<summary>Extra challenge (optional)</summary>
 
-> What is the difference between stack memory and heap memory in Java, and how do object references work?
+Write an **update(User user)** method that changes the name. Call it from another method.
 
-Try to answer in 60–90 seconds. Focus on the difference between a reference and the object itself.
+Explain why the caller sees the changed name, even though Java passes arguments by value.
+
+</details>
+
+## 💬 Interview practice
+
+Answer in your own words:
+
+**“What is the difference between stack and heap memory in Java? How do object references work?”**
+
+Aim for 3 points:
+- What the stack stores.
+- What the heap stores.
+- Why two references can point to the same object.
 
 ---
 
-*End of Day 001. Next reading: Java parameter passing and why Java is always pass-by-value.*
+<small>End of Day 001 · Next: Java parameter passing — why Java is always pass-by-value.</small>
